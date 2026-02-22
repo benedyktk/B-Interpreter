@@ -55,6 +55,7 @@ public class Parser(List<IToken> Tokens)
                         if (Tokens[ReadSpot] is Function fc1)
                         {
                             TreePart op = new TreePart(fc1.name, null, TType.Operator);
+                            me.children.Add(op);
                             TreePart arg2 = ReadExpressionAddless();
                             op.children.Add(arg1);
                             op.children.Add(arg2);
@@ -63,7 +64,6 @@ public class Parser(List<IToken> Tokens)
                         {
                             throw new Exception("Invalid token after pointer.");
                         }
-
                         ReadSpot++;
                         return;
                     default:
