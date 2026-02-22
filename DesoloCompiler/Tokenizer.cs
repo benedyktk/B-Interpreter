@@ -1,23 +1,15 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace DesoloCompiler;
-public class Tokenizer
+﻿namespace DesoloCompiler;
+public class Tokenizer(string C)
 {
     int ReadSpot { get; set; }
-    string Code { get; }
-    public Tokenizer(string c)
-    {
-        ReadSpot = 0; Code = c;
-    }
+    string Code { get; } = C;
+
     public static List<IToken> ConvertToTokens(string Code)
     {
         return new Tokenizer(Code).Tokenize();
     }
-    public List<IToken> Tokenize()
+
+    private List<IToken> Tokenize()
     {
         List<IToken> Tokens = new List<IToken>();
         while (ReadSpot < Code.Length)
@@ -26,7 +18,7 @@ public class Tokenizer
             {
                 case '#':
                     Tokens.Add(ReadPointer()); break;
-                case char c when char.IsWhiteSpace(c):
+                case var С when char.IsWhiteSpace(С):
                     ReadSpot++; break;
                 case '=':
                     ReadSpot++; Tokens.Add(new Splitter(SType.equals, ReadSpot)); break;

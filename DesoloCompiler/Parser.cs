@@ -1,36 +1,40 @@
-﻿using System.Net.Http.Headers;
-
-namespace DesoloCompiler;
-public class Parser
+﻿namespace DesoloCompiler;
+public class Parser(List<IToken> Tokens)
 {
-    List<IToken> Tokens { get; }
     int ReadSpot { get; set; }
-    public Parser(List<IToken> a)
-    {
-        Tokens = a;
-        ReadSpot = 0;
-    }
+
     public TreePart Parse()
     {
         TreePart root = new TreePart(null, null, TType.Root);
-        RecParse(root);        
+        RecParse(root);
         return root;
     }
-    public void ReadExpression(TreePart me)
+
+    private void ReadExpression(TreePart me)
     {
         TreePart e = new TreePart(null, null, TType.Expression);
-        me.children.Add(e); ReadSpot++; RecParse(e);
+        me.children.Add(e);
+        ReadSpot++;
+        RecParse(e);
     }
-    public TreePart ReadExpressionAddless()
+
+    private TreePart ReadExpressionAddless()
     {
         TreePart e = new TreePart(null, null, TType.Expression);
-        ReadSpot++; RecParse(e); return e;
+        ReadSpot++;
+        RecParse(e);
+        return e;
     }
-    public TreePart ReadSomething(TreePart me, TreePart input)
+
+    private TreePart ReadSomething(TreePart me, TreePart input)
     {
-        me.children.Add(input); ReadSpot++; RecParse(input); return input;
+        me.children.Add(input);
+        ReadSpot++;
+        RecParse(input);
+        return input;
     }
-    public void RecParse(TreePart me)
+
+    private void RecParse(TreePart me)
     {
         switch (me.type)
         {
@@ -38,22 +42,28 @@ public class Parser
                 switch (Tokens[ReadSpot])
                 {
                     case Pointer pointer:
-                        me.pnt = pointer; return;
+                        me.pnt = pointer;
+                        return;
                     case StringLiteral sl:
-                        me.name = sl.literal; return;
+                        me.name = sl.literal;
+                        return;
                     case Function fc:
-                        ReadSomething(me, new TreePart(fc.name, null, TType.Func)); return;
-                    case Splitter sl when sl.type == SType.smoothstartbracket:
+                        ReadSomething(me, new TreePart(fc.name, null, TType.Func));
+                        return;
+                    case Splitter { type: SType.smoothstartbracket }:
                         TreePart arg1 = ReadExpressionAddless();
-                        switch (Tokens[ReadSpot])
+                        if (Tokens[ReadSpot] is Function fc1)
                         {
-                            case Function fc:
-                                TreePart op = new TreePart(fc.name, null, TType.Operator);
-                                TreePart arg2 = ReadExpressionAddless();
-                                op.children.Add(arg1); op.children.Add(arg2); break;
-                            default:
-                                throw new Exception("Invalid token after pointer.");
+                            TreePart op = new TreePart(fc1.name, null, TType.Operator);
+                            TreePart arg2 = ReadExpressionAddless();
+                            op.children.Add(arg1);
+                            op.children.Add(arg2);
                         }
+                        else
+                        {
+                            throw new Exception("Invalid token after pointer.");
+                        }
+
                         ReadSpot++;
                         return;
                     default:
@@ -61,62 +71,58 @@ public class Parser
                 }
             case TType.Assignment:
                 ReadExpression(me);
-                switch (Tokens[ReadSpot])
+                if (Tokens[ReadSpot] is Splitter { type: SType.semicolon })
                 {
-                    case Splitter sl when sl.type == SType.semicolon:
-                        return;
-                    default:
-                        throw new Exception("Improperly closed assignment.");
+                    return;
                 }
+                throw new Exception("Improperly closed assignment.");
             case TType.Func:
-                switch (Tokens[ReadSpot])
+                if (Tokens[ReadSpot] is Splitter { type: SType.smoothstartbracket })
                 {
-                    case Splitter sl when sl.type == SType.smoothstartbracket:
-                        while (((Splitter)Tokens[ReadSpot]).type != SType.smoothendbracket)
-                        {
-                            ReadExpression(me);
-                        }
-                        return;
-                    default:
-                        throw new Exception("No opening bracket after function call.");
+                    while (((Splitter)Tokens[ReadSpot]).type != SType.smoothendbracket)
+                    {
+                        ReadExpression(me);
+                    }
+                    return;
                 }
-            case TType.Operator: return;
+                throw new Exception("No opening bracket after function call.");
+            case TType.Operator:
+                return;
             default:
                 while (ReadSpot < Tokens.Count)
                 {
                     switch (Tokens[ReadSpot])
                     {
                         case Pointer pnt:
-                            ReadSomething(me, new TreePart(null, pnt, TType.Assignment)); break;
+                            ReadSomething(me, new TreePart(null, pnt, TType.Assignment));
+                            break;
                         case Declaration dcl:
                             ReadSpot++;
-                            switch (Tokens[ReadSpot])
+                            if (Tokens[ReadSpot] is not Splitter { type: SType.smoothstartbracket })
                             {
-                                case Splitter sl when sl.type == SType.smoothstartbracket:
-                                    TType ttype = (TType)dcl;
-                                    switch (ttype)
-                                    {
-                                        case TType.Func:
-                                            ReadSomething(me, new TreePart(null, null, ttype)); break;
-                                        default:
-                                            TreePart baby = ReadExpressionAddless();
-                                            switch (Tokens[ReadSpot])
-                                            {
-                                                case Splitter sl2 when sl2.type == SType.weirdstartbracket:
-                                                    TreePart newbie = ReadSomething(me, new TreePart(null, null, ttype));
-                                                    newbie.children.Add(baby); break;
-                                            }
-                                            break;
-                                    }
-                                    break;
-                                default:
-                                    throw new Exception("Invalid symbol after declaration.");
+                                throw new Exception("Invalid symbol after declaration.");
                             }
+                            TType ttype = dcl;
+                            if (ttype == TType.Func)
+                            {
+                                ReadSomething(me, new TreePart(ttype.ToString(), null, ttype));
+                            }
+                            else
+                            {
+                                TreePart baby = ReadExpressionAddless();
+                                if (Tokens[ReadSpot] is Splitter { type: SType.weirdstartbracket })
+                                {
+                                    TreePart newbie = ReadSomething(me, new TreePart(null, null, ttype));
+                                    newbie.children.Add(baby);
+                                }
+                            }
+
                             break;
-                        case Function fc:
-                            ReadSomething(me, new TreePart(null, null, TType.Func)); break;
-                        case Splitter sl when sl.type == SType.weirdendbracket:
-                                ReadSpot++;
+                        case Function fn:
+                            ReadSomething(me, new TreePart(fn.name, null, TType.Func));
+                            break;
+                        case Splitter { type: SType.weirdendbracket }:
+                            ReadSpot++;
                             return;
                         default:
                             throw new Exception("Invalid start of line.");
@@ -126,4 +132,3 @@ public class Parser
         }
     }
 }
-

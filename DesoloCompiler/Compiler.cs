@@ -213,7 +213,7 @@ And depending on what you read, changing the state
                             default:
                                 List<Pointer> Info = new List<Pointer>();
                                 while (PointerStart(Operative[ReadSpot]))
-                                    {
+                                {
                                     var Pnt = ReadPointer(Operative, ref ReadSpot);
                                     FuncLimitCheck(Function, Pnt);
                                     Info.Add(Pnt);
