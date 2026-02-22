@@ -1,6 +1,6 @@
 ﻿namespace DesoloCompiler;
 
-public static class Compiler
+public class Compiler
 {
     public static List<IFileLine> StringToCode(string Code)
     {
@@ -8,7 +8,6 @@ public static class Compiler
         var Collection = BuildCollection(CodeLines);
         return BuildFCode(CodeLines, Collection);
     }
-
     private static List<string> SplitIntoCodeLines(string Code)
     {
         string[] RawCodeLines = Code.Split(";");
@@ -21,15 +20,39 @@ public static class Compiler
                 CodeLines.Add(Operative);
             }
         }
-
         return CodeLines;
     }
-
+/* 
+What you propose:
+Instead of slicing lines into lines with ;
+You propose reading symbol-by-symbol the entire thing that enters
+And depending on what you read, changing the state
+*/
     private static LineInfo[] BuildCollection(List<string> CodeLines)
     {
         LineInfo[] Collection = new LineInfo[CodeLines.Count];
         int TotalId = 0;
         Stack<CType> ToUse = new Stack<CType>();
+        /*
+        _
+        1define
+        2define
+        3define if
+        4define if
+        5define if
+        6define
+        7define
+        8define while
+        9define while if
+        10define while if
+        11define while if
+        12define while
+        13define while
+        14define while
+        15define
+        16define
+        _
+        */
         for (int I = 0; I < CodeLines.Count; I++)
         {
             string Operative = CodeLines[I];
@@ -73,7 +96,6 @@ public static class Compiler
 
             TotalId += Collection[I].count;
         }
-
         return Collection;
     }
 
@@ -451,75 +473,6 @@ public static class Compiler
         }
         return ToCheck;
     }
-    private static Pointer ReadPointer(string Code, ref int ReadSpot)
-    {
-        ReadSpot++;
-        if (ReadSpot + 1 < Code.Length && Code[ReadSpot + 1] == '\"')
-        {
-            ReadSpot += 2;
-            return new Pointer(Code[ReadSpot - 2], 0, true);
-        }
-        PointerType PointerValue = PointerType.Value;
-        switch (Code[ReadSpot])
-        {
-            case 'f' when ReadSpot + 5 <= Code.Length && Code[ReadSpot..(ReadSpot + 5)] == "false":
-                ReadSpot += 5;
-                return new Pointer(0, PointerType.Value, false);
-            case 't' when ReadSpot + 4 <= Code.Length && Code[ReadSpot..(ReadSpot + 4)] == "true":
-                ReadSpot += 4;
-                return new Pointer(1, PointerType.Value, false);
-            case 'f' when Code[ReadSpot + 1] == 'a':
-                PointerValue = PointerType.FunctionArray;
-                ReadSpot += 2;
-                break;
-            case 'p':
-                PointerValue = PointerType.Pointer;
-                ReadSpot++;
-                break;
-            case 'a':
-                PointerValue = PointerType.Array;
-                ReadSpot++;
-                break;
-            case 'f':
-                PointerValue = PointerType.Function;
-                ReadSpot++;
-                break;
-            case 'c':
-                PointerValue = PointerType.Constant;
-                ReadSpot++;
-                break;
-        }
-        if (!Number(Code[ReadSpot]))
-        {
-            throw new Exception("Invalid pointer reference at line " + Code);
-        }
-        int Start = ReadSpot;
-        while (ReadSpot < Code.Length && Number(Code[ReadSpot]) && !(Code[ReadSpot] == '-' && ReadSpot != Start))
-        {
-            ReadSpot++;
-        }
-        var CreatedNum = Code[Start..ReadSpot];
-        if (ReadSpot < Code.Length && Code[ReadSpot] == '\"')
-        {
-            ReadSpot++;
-            return new Pointer(int.Parse(CreatedNum), PointerValue, true);
-        }
-        return new Pointer(int.Parse(CreatedNum), PointerValue, false);
-    }
-
-    private static string ReadUntil(string Code, ref int ReadSpot, char C)
-    {
-        var Start = ReadSpot;
-        var Next = Code.IndexOf(C, ReadSpot);
-        if (Next == -1)
-        {
-            throw new Exception("Unexpected end of line at line " + Code);
-        }
-
-        ReadSpot = Next + 1;
-        return Code[Start..Next];
-    }
-
     private static string ReadUntil2(string Code, ref int ReadSpot)
     {
         var Start = ReadSpot;
@@ -535,7 +488,6 @@ public static class Compiler
         ReadSpot++;
         return Code[Start..(ReadSpot - 1)];
     }
-
     private static bool Number(char C)
     {
         return C is '0' or '1' or '2' or '3' or '4' or '5' or '6' or '7' or '8' or '9' or '-';

@@ -1,14 +1,4 @@
 ﻿namespace DesoloCompiler;
-
-public enum CType
-{
-        None = -5,
-        Define = -1,
-        If = 0,
-        Else = 1,
-        While = 2,
-        Until = 3
-}
 public readonly record struct FuncInfo(string FuncName, int PointerMax)
 {
     public override string ToString()
@@ -23,7 +13,6 @@ public readonly record struct LineInfo(int count, int ID, CType ctype, int stack
 
         string conditional = ctype switch
         {
-            CType.None => "none",
             CType.Define => "define",
             CType.If => "if",
             CType.Else => "else",
