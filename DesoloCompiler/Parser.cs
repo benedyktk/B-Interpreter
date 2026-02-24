@@ -16,6 +16,7 @@ public class Parser(List<IToken> Tokens)
         me.children.Add(e);
         ReadSpot++;
         RecParse(e);
+        ReadSpot++;
     }
 
     private TreePart ReadExpressionAddless()
@@ -23,6 +24,7 @@ public class Parser(List<IToken> Tokens)
         TreePart e = new TreePart(null, null, TType.Expression);
         ReadSpot++;
         RecParse(e);
+        ReadSpot++;
         return e;
     }
 
@@ -31,6 +33,7 @@ public class Parser(List<IToken> Tokens)
         me.children.Add(input);
         ReadSpot++;
         RecParse(input);
+        ReadSpot++;
         return input;
     }
 
@@ -50,6 +53,9 @@ public class Parser(List<IToken> Tokens)
                     case Function fc:
                         ReadSomething(me, new TreePart(fc.name, null, TType.Func));
                         return;
+                    case Operator op:
+                        ReadSomething(me, new TreePart(op.name, null, TType.UnaryOperator));
+                        return;
                     case Splitter { type: SType.smoothstartbracket }:
                         TreePart arg1 = ReadExpressionAddless();
                         if (Tokens[ReadSpot] is Function fc1)
@@ -64,7 +70,6 @@ public class Parser(List<IToken> Tokens)
                         {
                             throw new Exception("Invalid token after pointer.");
                         }
-                        ReadSpot++;
                         return;
                     default:
                         throw new Exception("Invalid expression start.");
@@ -122,7 +127,6 @@ public class Parser(List<IToken> Tokens)
                             ReadSomething(me, new TreePart(fn.name, null, TType.Func));
                             break;
                         case Splitter { type: SType.weirdendbracket }:
-                            ReadSpot++;
                             return;
                         default:
                             throw new Exception("Invalid start of line.");

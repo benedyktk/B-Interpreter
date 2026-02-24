@@ -73,6 +73,10 @@ public readonly record struct Function(string name, int charspot) : IToken
 {
     public override string ToString() => name;
 }
+public readonly record struct Operator(string name, int charspot) : IToken
+{
+    public override string ToString() => name;
+}
 public readonly record struct StringLiteral(string literal, int charspot) : IToken
 {
     public override string ToString() => literal;

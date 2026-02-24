@@ -17,6 +17,7 @@ public enum TType
     Until,
     Func,
     Operator,
+    UnaryOperator,
     Expression,
     Assignment,
     Root

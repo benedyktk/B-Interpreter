@@ -20,7 +20,7 @@ public class Tokenizer(string C)
                     Tokens.Add(ReadPointer()); break;
                 case var С when char.IsWhiteSpace(С):
                     ReadSpot++; break;
-                case '=':
+                case '=' when Code[ReadSpot + 1] == '#' || Code[ReadSpot + 1] == ' ':
                     ReadSpot++; Tokens.Add(new Splitter(SType.equals, ReadSpot)); break;
                 case ',':
                     ReadSpot++; Tokens.Add(new Splitter(SType.comma, ReadSpot)); break;
@@ -32,6 +32,13 @@ public class Tokenizer(string C)
                     ReadSpot++; Tokens.Add(new Splitter(SType.weirdendbracket, ReadSpot)); break;
                 case '{':
                     ReadSpot++; Tokens.Add(new Splitter(SType.weirdstartbracket, ReadSpot)); break;
+                case '(':
+                    switch (Tokens[Tokens.Count - 1])
+                    {
+                        case Operator op:
+                            Tokens[Tokens.Count - 1] = new Function(op.name, op.charspot); break;
+                    }
+                    ReadSpot++; Tokens.Add(new Splitter(SType.smoothstartbracket, ReadSpot)); break;
                 case '\"':  
                     ReadSpot++; Tokens.Add(new StringLiteral(ReadUntilStrong('\"'), ReadSpot)); break;
                 case '\\':
@@ -53,15 +60,20 @@ public class Tokenizer(string C)
                                 case "else": Tokens.Add(new Declaration(CType.Else, ReadSpot)); break;
                                 case "while": Tokens.Add(new Declaration(CType.While, ReadSpot)); break;
                                 case "until": Tokens.Add(new Declaration(CType.Until, ReadSpot)); break;
-                                case string a: Tokens.Add(new Function(a, ReadSpot)); break; 
+                                case string a: Tokens.Add(new Operator(a, ReadSpot)); break; 
                             }
                             if (Stuff.Till == '(')
                             {
+                                switch(Tokens[Tokens.Count - 1])
+                                {
+                                    case Operator op:
+                                        Tokens[Tokens.Count - 1] = new Function(op.name, op.charspot); break;
+                                }
                                 Tokens.Add(new Splitter(SType.smoothstartbracket, ReadSpot));
                             }
                             break;
                         case '#':
-                            Tokens.Add(new Function(Stuff.Read, ReadSpot)); break;
+                            Tokens.Add(new Operator(Stuff.Read, ReadSpot)); break;
                         default:
                             throw new Exception("Unexpected end of line");
                     }
@@ -113,7 +125,7 @@ public class Tokenizer(string C)
             throw new Exception("Invalid pointer reference at line " + Code);
         }
         int Start = ReadSpot;
-        while (ReadSpot < Code.Length && (Char.IsDigit(Code[ReadSpot]) || (Code[ReadSpot] == '-' && ReadSpot != Start)))
+        while (ReadSpot < Code.Length && (Char.IsDigit(Code[ReadSpot]) || (Code[ReadSpot] == '-' && ReadSpot == Start)))
         {
             ReadSpot++;
         }
@@ -139,7 +151,7 @@ public class Tokenizer(string C)
     private (string Read, char Till) ReadUntilAN()
     {
         var Start = ReadSpot;
-        while (ReadSpot < Code.Length && Continue(Code[ReadSpot])) ReadSpot++; ReadSpot++;
+        while (ReadSpot < Code.Length && !Stop(Code[ReadSpot])) ReadSpot++; ReadSpot++;
         string Temp = new string(Code[Start..(ReadSpot - 1)].Where(C => !char.IsWhiteSpace(C)).ToArray());
         if (Temp.IndexOf(';') != -1)
         {
@@ -147,8 +159,8 @@ public class Tokenizer(string C)
         }
         return (Temp, Code[ReadSpot - 1]);
     }
-    private static bool Continue(char c)
+    private static bool Stop(char c)
     {
-        return c == '#' || c == '(' || c == ')' || c == '{' || c == '}' || c == ',' || c == ';' || c == '=' || c == ' ';
+        return c == '#' || c == '(' || c == ')' || c == '{' || c == '}' || c == ',' || c == ';' || c == ' ';
     }
 }
