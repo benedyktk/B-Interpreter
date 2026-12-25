@@ -10,20 +10,24 @@ public enum PointerType
     Constant = 5
 }
 
-public readonly record struct Pointer(int PointerV, PointerType type, bool Char)
+public readonly record struct Pointer(long PointerV, PointerType type, bool Char)
 {
     public override string ToString()
     {
         string ToModify = type switch
         {
-            PointerType.Value => PointerV.ToString(),
-            PointerType.Pointer => "p" + PointerV,
-            PointerType.Array => "a" + PointerV,
-            PointerType.Function => "f" + PointerV,
-            PointerType.FunctionArray => "fa" + PointerV,
-            PointerType.Constant => "c" + PointerV,
+            PointerType.Value => "#" + PointerV,
+            PointerType.Pointer => "#p" + PointerV,
+            PointerType.Array => "#a" + PointerV,
+            PointerType.Function => "#f" + PointerV,
+            PointerType.FunctionArray => "#fa" + PointerV,
+            PointerType.Constant => "#c" + PointerV,
             _ => throw new Exception("Invalid pointer type.")
         };
         return Char ? ToModify + "\"" : ToModify;
+    }
+    public string ToList()
+    {
+        return ";" + ((int)type).ToString() + ";" + PointerV + ";" + Interpreter.BoolToLong(Char);
     }
 }

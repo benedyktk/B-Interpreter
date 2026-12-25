@@ -9,11 +9,11 @@ public enum CType
         While = 2,
         Until = 3
 }
-public readonly record struct FuncInfo(string FuncName, int PointerMax)
+public readonly record struct FuncInfo(int FuncLine, long PointerMax)
 {
     public override string ToString()
     {
-        return "FuncName: " + FuncName + " CurMaxPointer: " + PointerMax;
+        return "FuncLine: " + FuncLine + " CurMaxPointer: " + PointerMax;
     }
 }
 public readonly record struct LineInfo(int count, int ID, CType ctype, int stacksize)

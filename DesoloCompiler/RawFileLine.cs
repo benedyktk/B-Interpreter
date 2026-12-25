@@ -1,9 +1,10 @@
 ﻿namespace DesoloCompiler;
 
-public interface IFileLine;
+public interface ICodel;
 
 public enum OperationCode
 {
+    ReadTime = -13,
     SubDone = -12,
     SubRead = -11,
     Remove = -10,
@@ -38,109 +39,104 @@ public enum OperationCode
     LesserOrEqual = 21,
 }
 
-public record Operation(Pointer[] EntryPointers, Pointer PointerDest, OperationCode OpCode) : IFileLine
+public record Operation(Pointer[] EntryPointers, Pointer PointerDest, OperationCode OpCode) : ICodel
 {
     public override string ToString()
     {
         switch (OpCode)
         {
+            case OperationCode.ReadTime:
+                return PointerDest + " = freadtime();"; 
             case OperationCode.SubDone:
-                return PointerDest + " = fsubdone()";
+                return PointerDest + " = fsubdone();";
             case OperationCode.SubRead:
                 return PointerDest + " = fsubread()";
             case OperationCode.Remove:
-                return "fremove(" + EntryPointers[0] + ")";
+                return "fremove(" + EntryPointers[0] + ");";
             case OperationCode.HasVal:
-                return PointerDest + " = fhasval(" + EntryPointers[0] + ")";
+                return PointerDest + " = fhasval(" + EntryPointers[0] + ");";
             case OperationCode.ExceptSend:
                 return "fexceptsend()";
             case OperationCode.ExceptAdd:
-                return "fexceptadd(" + EntryPointers[0] + ")";
+                return "fexceptadd(" + EntryPointers[0] + ");";
             case OperationCode.ReadDone:
-                return PointerDest + " = freaddone()";
+                return PointerDest + " = freaddone();";
             case OperationCode.ReadString:
-                return PointerDest + " = freadstring()";
+                return PointerDest + " = freadstring();";
             case OperationCode.ReadInt:
-                return PointerDest + " = freadint()";
+                return PointerDest + " = freadint();";
             case OperationCode.NewLine:
-                return "fnewline()";
+                return "fnewline();";
             case OperationCode.WriteS:
-                return "fwrite(" + EntryPointers[0] + ")";
+                return "fwrite(" + EntryPointers[0] + ");";
             case OperationCode.Assign:
-                return PointerDest + " = " + EntryPointers[0];
+                return PointerDest + " = " + EntryPointers[0] + ";";
             case OperationCode.Plus:
-                return PointerDest + " = " + EntryPointers[0] + " + " + EntryPointers[1];
+                return PointerDest + " = " + EntryPointers[0] + " + " + EntryPointers[1] + ";";
             case OperationCode.Minus:
-                return PointerDest + " = " + EntryPointers[0] + " - " + EntryPointers[1];
+                return PointerDest + " = " + EntryPointers[0] + " - " + EntryPointers[1] + ";";
             case OperationCode.Multiply:
-                return PointerDest + " = " + EntryPointers[0] + " * " + EntryPointers[1];
+                return PointerDest + " = " + EntryPointers[0] + " * " + EntryPointers[1] + ";";
             case OperationCode.Divide:
-                return PointerDest + " = " + EntryPointers[0] + " / " + EntryPointers[1];
+                return PointerDest + " = " + EntryPointers[0] + " / " + EntryPointers[1] + ";";
             case OperationCode.Modulo:
-                return PointerDest + " = " + EntryPointers[0] + " % " + EntryPointers[1];
+                return PointerDest + " = " + EntryPointers[0] + " % " + EntryPointers[1] + ";";
             case OperationCode.UnaryMinus:
-                return PointerDest + " = -" + EntryPointers[0];
+                return PointerDest + " = -" + EntryPointers[0] + ";";
             case OperationCode.And:
-                return PointerDest + " = " + EntryPointers[0] + " & " + EntryPointers[1];
+                return PointerDest + " = " + EntryPointers[0] + " & " + EntryPointers[1] + ";";
             case OperationCode.Or:
-                return PointerDest + " = " + EntryPointers[0] + " | " + EntryPointers[1];
+                return PointerDest + " = " + EntryPointers[0] + " | " + EntryPointers[1] + ";";
             case OperationCode.Xor:
-                return PointerDest + " = " + EntryPointers[0] + " ^ " + EntryPointers[1];
+                return PointerDest + " = " + EntryPointers[0] + " ^ " + EntryPointers[1] + ";";
             case OperationCode.BitwiseNot:
-                return PointerDest + " = i!" + EntryPointers[0];
+                return PointerDest + " = i!" + EntryPointers[0] + ";";
             case OperationCode.LogicalNot:
-                return PointerDest + " = !" + EntryPointers[0];
+                return PointerDest + " = !" + EntryPointers[0] + ";";
             case OperationCode.Random:
-                return PointerDest + " = r" + EntryPointers[0];
+                return PointerDest + " = r" + EntryPointers[0] + ";";
             case OperationCode.LeftShift:
-                return PointerDest + " = " + EntryPointers[0] + " << " + EntryPointers[1];
+                return PointerDest + " = " + EntryPointers[0] + " << " + EntryPointers[1] + ";";
             case OperationCode.RightShift:
-                return PointerDest + " = " + EntryPointers[0] + " >> " + EntryPointers[1];
+                return PointerDest + " = " + EntryPointers[0] + " >> " + EntryPointers[1] + ";";
             case OperationCode.Equal:
-                return PointerDest + " = " + EntryPointers[0] + " == " + EntryPointers[1];
+                return PointerDest + " = " + EntryPointers[0] + " == " + EntryPointers[1] + ";";
             case OperationCode.NotEqual:
-                return PointerDest + " = " + EntryPointers[0] + " != " + EntryPointers[1];
+                return PointerDest + " = " + EntryPointers[0] + " != " + EntryPointers[1] + ";";
             case OperationCode.Greater:
-                return PointerDest + " = " + EntryPointers[0] + " > " + EntryPointers[1];
+                return PointerDest + " = " + EntryPointers[0] + " > " + EntryPointers[1] + ";";
             case OperationCode.GreaterOrEqual:
-                return PointerDest + " = " + EntryPointers[0] + " >= " + EntryPointers[1];
+                return PointerDest + " = " + EntryPointers[0] + " >= " + EntryPointers[1] + ";";
             case OperationCode.Lesser:
-                return PointerDest + " = " + EntryPointers[0] + " < " + EntryPointers[1];
+                return PointerDest + " = " + EntryPointers[0] + " < " + EntryPointers[1] + ";";
             case OperationCode.LesserOrEqual:
-                return PointerDest + " = " + EntryPointers[0] + " <= " + EntryPointers[1];
+                return PointerDest + " = " + EntryPointers[0] + " <= " + EntryPointers[1] + ";";
         }
         throw new Exception("Invalid OpCode type.");
     }
 };
-public record Jump(IJumpSpot Spot, Pointer ConditionPointer, bool Opposite) : IFileLine
+public record Jump(Pointer Spot, Pointer ConditionPointer, bool Opposite) : ICodel
 {
     public override string ToString()
     {
         if (Opposite)
         {
-            return "fjump(" + Spot + ",!" + ConditionPointer + ")";
+            return "fjump(" + Spot + ", !" + ConditionPointer + ");";
         }
-        return "fjump(" + Spot + "," + ConditionPointer + ")";
+        return "fjump(" + Spot + ", " + ConditionPointer + ");";
     }
 }
 
-public record FunctionCall(Pointer[] EntryPointers, int RequiredAmount, Pointer? ExitPointer, IJumpSpot RunLine) : IFileLine
+public record FunctionCall(Pointer[] EntryPointers, Pointer? ExitPointer, Pointer RunLine) : ICodel
 {
     public override string ToString()
     {
         string Insides = "";
-        for (int i = 0; i < RequiredAmount; i++)
+        for (int i = 0; i < EntryPointers.Length; i++)
         {
-            if (i < EntryPointers.Length)
-            {
-                Insides += (EntryPointers[i] + ",");
-            }
-            else
-            {
-                Insides += "null,";
-            }
+            Insides += (EntryPointers[i] + ", ");
         }
-        string Body = "fcall(" + Insides + RunLine + ")";
+        string Body = "fcall(" + Insides + RunLine + ");";
         if (ExitPointer == null)
         {
             return Body;
@@ -152,31 +148,38 @@ public record FunctionCall(Pointer[] EntryPointers, int RequiredAmount, Pointer?
     }
 }
 
-public record Return(Pointer? ReturnVal) : IFileLine
+public record Return(Pointer? ReturnVal) : ICodel
 {
     public override string ToString()
     {
         if (ReturnVal == null)
         {
-            return "freturn()";
+            return "freturn();";
         }
         else
         {
-            return "freturn(" + ReturnVal + ")";
+            return "freturn(" + ReturnVal + ");";
         }
     }
 }
-public record StringLine(string Text, bool Type) : IFileLine
+public record StringLine(string Text, bool Type) : ICodel
 {
     public override string ToString()
     {
         if (Type)
         {
-            return "fsubmit(" + Text + ")";
+            return "fsubmit(" + Text + ");";
         }
         else
         {
-            return "fexcept(" + Text + ")";
+            return "fexcept(" + Text + ");";
         }
+    }
+}
+public record FileLine(ICodel Codel, long RequiredAms)
+{
+    public override string ToString()
+    {
+        return "(" + RequiredAms + "#f) " + Codel;
     }
 }

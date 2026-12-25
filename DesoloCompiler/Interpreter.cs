@@ -1,30 +1,27 @@
 ﻿namespace DesoloCompiler;
 
-public class Interpreter(List<IFileLine> TheCode, TextReader ConsoleIn, TextWriter ConsoleOut)
+public class Interpreter(List<FileLine> TheCode, TextReader ConsoleIn, TextWriter ConsoleOut)
 {
-    private readonly Dictionary<int, int> QuickVars = new Dictionary<int,int>();
-    private readonly Tree Vars = new();
+    private readonly Dictionary<long, long> QuickVars = new Dictionary<long, long>();
     private readonly Stack<StackPart> CallStack = new();
     private StackPart Cached;
     private string ExceptionProgress = "";
     private string ReadingProgress = "";
     private string SubmissionProgress = "";
-    private int PReturn(int Place)
+    private long PReturn(long Place)
     {
         return QuickVars.GetValueOrDefault(Place, 0);
-        return Vars.Return(Place).GetValueOrDefault();
     }
     private void UpdateCache()
     {
         Cached = CallStack.ReadTop();
     }
-    private bool PHasValue(int Place)
+    private bool PHasValue(long Place)
     {
-        return QuickVars.TryGetValue(Place, out int val);
-        return Vars.Return(Place) != null;
+        return QuickVars.TryGetValue(Place, out long val);
     }
 
-    private int Read(Pointer ToRead)
+    private long Read(Pointer ToRead)
     {
         return ToRead.type switch
         {
@@ -49,11 +46,9 @@ public class Interpreter(List<IFileLine> TheCode, TextReader ConsoleIn, TextWrit
             _ => throw new Exception("Invalid pointer type")
         };
     }
-    private void PRemove(int Place)
+    private void PRemove(long Place)
     {
         QuickVars.Remove(Place);
-        return;
-        Vars.Remove(Place);
     }
     private void Remove(Pointer ToRemove)
     {
@@ -78,21 +73,21 @@ public class Interpreter(List<IFileLine> TheCode, TextReader ConsoleIn, TextWrit
         }
     }
 
-    private void Set(Pointer ToSet, int Value)
+    private void Set(Pointer ToSet, long Value)
     {
         switch (ToSet.type)
         {
             case PointerType.Pointer:
-                Set(ToSet.PointerV, Value);
+                PSet(ToSet.PointerV, Value);
                 break;
             case PointerType.Array:
-                Set(PReturn(ToSet.PointerV), Value);
+                PSet(PReturn(ToSet.PointerV), Value);
                 break;
             case PointerType.Function:
                 Cached.PassedOn[ToSet.PointerV] = Value;
                 break;
             case PointerType.FunctionArray:
-                Set(Cached.PassedOn[ToSet.PointerV].GetValueOrDefault(), Value);
+                PSet(Cached.PassedOn[ToSet.PointerV].GetValueOrDefault(), Value);
                 break;
             case PointerType.Value:
                 break;
@@ -100,35 +95,22 @@ public class Interpreter(List<IFileLine> TheCode, TextReader ConsoleIn, TextWrit
                 throw new ArgumentOutOfRangeException();
         }
     }
-
-    private int JsToInt(IJumpSpot NoName)
-    {
-        return NoName switch
-        {
-            JumpSpotProper Jsp => Jsp.Place,
-            JumpString => throw new Exception("String function escaped compiler in unknown ways."),
-            _ => throw new Exception("Yeah this is just impossible")
-        };
-    }
-
     private void Set(Pointer ToSet, bool Value)
     {
-        Set(ToSet, BoolToInt(Value));
+        Set(ToSet, BoolToLong(Value));
     }
 
-    private void Set(int ToSet, int Value)
+    private void PSet(long ToSet, long Value)
     {
         QuickVars[ToSet] = Value;
-        return;
-        Vars.Set(ToSet, Value);
     }
 
-    public static int BoolToInt(bool Val)
+    public static long BoolToLong(bool Val)
     {
         return Val ? 1 : 0;
     }
 
-    private bool IntToBool(int Val)
+    public static bool LongToBool(long Val)
     {
         return Val != 0;
     }
@@ -138,24 +120,24 @@ public class Interpreter(List<IFileLine> TheCode, TextReader ConsoleIn, TextWrit
         Random Rnd = new Random();
         while (Pointer < TheCode.Count && Pointer >= 0)
         {
-            switch (TheCode[Pointer])
+            switch (TheCode[Pointer].Codel)
             {
                 case Operation Op:
                     RunOperation(Op, Rnd);
                     break;
                 case Jump Jmp:
-                    if (IntToBool(Read(Jmp.ConditionPointer)) ^ Jmp.Opposite)
+                    if (LongToBool(Read(Jmp.ConditionPointer)) ^ Jmp.Opposite)
                     {
-                        Pointer = JsToInt(Jmp.Spot) - 1;
+                        Pointer = (int)Read(Jmp.Spot) - 1;
                     }
                     break;
                 case FunctionCall Fc:
-                    CallStack.Push(new StackPart(PointerToInt2(Fc.EntryPointers, Fc.RequiredAmount), Pointer));
+                    CallStack.Push(new StackPart(PointerToInt2(Fc.EntryPointers, TheCode[(int)Read(Fc.RunLine)].RequiredAms), Pointer));
+                    Pointer = (int)Read(Fc.RunLine) - 1;
                     UpdateCache();
-                    Pointer = JsToInt(Fc.RunLine) - 1;
                     break;
                 case Return Rt:
-                    int ReadReturnValue = 0;
+                    long ReadReturnValue = 0;
                     if (Rt.ReturnVal != null)
                     {
                         ReadReturnValue = Read(Rt.ReturnVal.Value);
@@ -164,7 +146,7 @@ public class Interpreter(List<IFileLine> TheCode, TextReader ConsoleIn, TextWrit
                     UpdateCache();
                     if (Rt.ReturnVal != null)
                     {
-                        FunctionCall Fc = (FunctionCall)TheCode[Pointer];
+                        FunctionCall Fc = (FunctionCall)TheCode[Pointer].Codel;
                         if (Fc.ExitPointer != null)
                         {
                             Set(Fc.ExitPointer.Value, ReadReturnValue);
@@ -186,18 +168,18 @@ public class Interpreter(List<IFileLine> TheCode, TextReader ConsoleIn, TextWrit
         }
     }
 
-    private int[] PointerToInt(Pointer[] ToConvert)
+    private long[] PointerToInt(Pointer[] ToConvert)
     {
-        int[] Returner = new int[ToConvert.Length];
+        long[] Returner = new long[ToConvert.Length];
         for (int i = 0; i < ToConvert.Length; i++)
         {
             Returner[i] = Read(ToConvert[i]);
         }
         return Returner;
     }
-    private int?[] PointerToInt2(Pointer[] ToConvert, int TotalLength)
+    private long?[] PointerToInt2(Pointer[] ToConvert, long TotalLength)
     {
-        int?[] Returner = new int?[TotalLength];
+        long?[] Returner = new long?[TotalLength];
         for (int i = 0; i < ToConvert.Length; i++)
         {
             Returner[i] = Read(ToConvert[i]);
@@ -207,7 +189,7 @@ public class Interpreter(List<IFileLine> TheCode, TextReader ConsoleIn, TextWrit
     private void RunOperation(Operation ToRun, Random TheDice)
     {
         Pointer Plc = ToRun.PointerDest;
-        int[] Vals = PointerToInt(ToRun.EntryPointers);
+        long[] Vals = PointerToInt(ToRun.EntryPointers);
         switch (ToRun.OpCode)
         {
             case OperationCode.Assign:
@@ -227,14 +209,18 @@ public class Interpreter(List<IFileLine> TheCode, TextReader ConsoleIn, TextWrit
                 ConsoleOut.WriteLine();
                 break;
             case OperationCode.ReadInt:
-                Set(Plc, int.Parse(ReadConsole()));
+                Set(Plc, long.Parse(ReadConsole()));
                 break;
             case OperationCode.ReadString:
                 if (ReadingProgress == "") { ReadingProgress = ReadConsole(); }
+                if (ReadingProgress == "") { Set(Plc, -1); break; }
                 Set(Plc, ReadingProgress[0]); ReadingProgress = ReadingProgress.Substring(1);
                 break;
             case OperationCode.ReadDone:
-                Set(Plc, BoolToInt(ReadingProgress == ""));
+                Set(Plc, BoolToLong(ReadingProgress == ""));
+                break;
+            case OperationCode.ReadTime:
+                Set(Plc, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
                 break;
             case OperationCode.ExceptAdd:
                 if (ToRun.EntryPointers[0].Char)
@@ -259,7 +245,7 @@ public class Interpreter(List<IFileLine> TheCode, TextReader ConsoleIn, TextWrit
                 SubmissionProgress = SubmissionProgress[1..];
                 break;
             case OperationCode.SubDone:
-                Set(Plc, BoolToInt(SubmissionProgress == ""));
+                Set(Plc, BoolToLong(SubmissionProgress == ""));
                 break;
             case OperationCode.Plus:
                 Set(Plc, Vals[0] + Vals[1]);
@@ -292,16 +278,16 @@ public class Interpreter(List<IFileLine> TheCode, TextReader ConsoleIn, TextWrit
                 Set(Plc, Vals[0] ^ -1);
                 break;
             case OperationCode.LogicalNot:
-                Set(Plc, 1 - Vals[0]);
+                Set(Plc, !Interpreter.LongToBool(Vals[0]));
                 break;
             case OperationCode.Random:
-                Set(Plc, TheDice.Next(Vals[0]));
+                Set(Plc, TheDice.NextInt64(Vals[0]));
                 break;
             case OperationCode.LeftShift:
-                Set(Plc, Vals[0] << Vals[1]);
+                Set(Plc, Vals[0] << (int)Vals[1]);
                 break;
             case OperationCode.RightShift:
-                Set(Plc, Vals[0] >> Vals[1]);
+                Set(Plc, Vals[0] >> (int)Vals[1]);
                 break;
             case OperationCode.Equal:
                 Set(Plc, Vals[0] == Vals[1]);

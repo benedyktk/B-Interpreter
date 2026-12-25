@@ -1,3 +1,4 @@
+using System.Reflection.Metadata;
 using Microsoft.VisualBasic;
 
 namespace DesoloCompiler.Tests;
@@ -7,8 +8,15 @@ public class InterpreterTests
     {
         using var writer = new StringWriter();
         using var reader = new StringReader(input ?? "");
-        var compiled = Compiler.StringToCode(code);
-        var interpreter = new Interpreter(compiled, reader, writer);
+        Interpreter interpreter = new Interpreter(Compiler.StringToCode(code), reader, writer);
+        interpreter.RunCode(0);
+        return writer.ToString();
+    }
+    static string Run(List<FileLine> code, string? input = null)
+    {
+        using var writer = new StringWriter();
+        using var reader = new StringReader(input ?? "");
+        Interpreter interpreter = new Interpreter(code, reader, writer);
         interpreter.RunCode(0);
         return writer.ToString();
     }
@@ -278,8 +286,8 @@ public class InterpreterTests
             fterminate();
             define(double);
             {;
-                #p100 = #f0 * #2;
-                freturn(#p100);
+                #f1 = #f0 * #2;
+                freturn(#f1);
             };
         """;
         Assert.Equal("10", Run(code));
@@ -667,6 +675,80 @@ public class InterpreterTests
         Assert.Equal("Hello World", Run(code));
     }
     [Fact]
+    public void FinalExamLinkage()
+    {
+        Codebase sure = new Codebase();
+        var code1 = """
+        define(CondCapitalize);
+        {;
+            #f2 = #f0 == #32;
+            #f3 = #f0 == #0;
+            #f2 = #f2 | #f3;
+            cif(#f2);
+            {;
+                #f1 = fCapitalize(#f1);
+            };
+            freturn(#f1);
+        };
+        define(Capitalize);
+        {;
+            #f1 = #f0 >= #97;
+            #f2 = #f0 <= #122;
+            #f1 = #f1 & #f2;
+            cif(#f1);
+            {;
+                #f0 = #f0 - #32;
+            };
+            freturn(#f0);
+        };
+        """;
+        sure.AddCode(new Code(code1, "CapitalizeLibrary"));
+        var code2 = """
+        using(CapitalizeLibrary);
+        define(runCode);
+        {;
+            #p0 = #f0;
+            #f1 = #f0 + #f1;
+            #p1 = #p0 < #f1;
+            cwhile(#p1);
+            {;
+                #a0 = freadstring();
+                #p0 = #p0 + #1;
+                #p1 = #p0 < #f1;
+            };
+            /#p0 - limit, #p1 - current start spot, #p2 - current read spot;
+            #p1 = #f0;
+            #p3 = #p1 < #p0;
+            cwhile(#p3);
+            {;
+                #p2 = #p1;
+                #p4 = #p2 < #p0;
+                cwhile(#p4);
+                {;
+                    #p-1 = #p2 - #1;
+                    #p5 = fCondCapitalize(#a-1, #a2);
+                    fwrite(#p5");
+                    #p2 = #p2 + #1;
+                    #p4 = #p2 < #p0;
+                };
+                fnewline();
+                #a1 = #0;
+                #p1 = #p1 + #1;
+                #p-2 = #a1 == #32;
+                cwhile(#p-2);
+                {;
+                  #a1 = #0;
+                  #p1 = #p1 + #1;
+                  #p-2 = #a1 == #32;
+                };
+                #p3 = #p1 < #p0;
+            };
+        };
+        """;
+        sure.AddCode(new Code(code2, "Capitalizer"));
+        Assert.Equal("Hello Wo Rлd\r\nEllo Wo Rлd\r\nLlo Wo Rлd\r\nLo Wo Rлd\r\nO Wo Rлd\r\nWo Rлd\r\nO Rлd\r\nRлd\r\nлd\r\nD\r\n", Run(sure.Compile("Capitalizer", "runCode", new List<long> { 100, 12 }), "Hello wo rлd"));
+    }
+    [Fact]
     public void TheFinalExam()
     {
         //Receive a string and recursively output less and less chars. Always capitalizes first character if it's Latin.
@@ -731,5 +813,331 @@ public class InterpreterTests
         };
         """;
         Assert.Equal("Hello Wo Rлd\r\nEllo Wo Rлd\r\nLlo Wo Rлd\r\nLo Wo Rлd\r\nO Wo Rлd\r\nWo Rлd\r\nO Rлd\r\nRлd\r\nлd\r\nD\r\n", Run(code, "Hello wo rлd"));
+    }
+    [Fact]
+    public void TheFinalExam2()
+    {
+        var code = """
+        fmain(); fterminate();
+        define(SpecialPrint);
+        {;
+            #f0 = fsubdone();
+            #f5 = #0;
+            cuntil(#f0);
+            {;
+            #f1 = fsubread();
+            #f2 = #f1 == #/";
+            cif(#f2);
+            {;
+                fnewline(); fjump(end);
+            };
+            #f2 = #f1 == #T";
+            cif(#f2);
+            {;
+                #f3 = #f5;
+                #f4 = #f3 > #0;
+                cwhile(#f4);
+                {;
+                    fwrite(#32"); fwrite(#32"); fwrite(#32"); fwrite(#32");
+                    #f3 = #f3 - #1; #f4 = #f3 > #0;
+                };
+                fjump(end);
+            };
+            #f2 = #f1 == #A";
+            cif(#f2);
+            {;
+                #f5 = #f5 + #1; fjump(end);
+            };
+            #f2 = #f1 == #M";
+            cif(#f2);
+            {;
+                #f5 = #f5 - #1; fjump(end);
+            };
+            #f2 = #f1 == #S";
+            cif(#f2);
+            {;
+                fwrite(#59"); fjump(end);
+            };
+            #f2 = #f1 == #O";
+            cif(#f2);
+            {;
+                fwrite(#40"); fjump(end);
+            };
+            #f2 = #f1 == #C";
+            cif(#f2);
+            {;
+                fwrite(#41"); fjump(end);
+            };
+            fwrite(#f1");
+            defineplace(end);
+            #f0 = fsubdone();
+            };
+        };
+        define(main);
+        {;
+            #f1 = #false;
+            fsubmit(fBrainfuckProgramOCS_fterminateOCS/defineOBrainfuckProgramCS/{S/A);
+            cuntil(#f1);
+            {;
+                #f0 = freadstring();
+                #f2 = #f0 == #+";
+                cif(#f2); {; fsubmit(T#fa0_=_#fa0_+_#1S/); };
+                #f2 = #f0 == #-";
+                cif(#f2); {; fsubmit(T#fa0_=_#fa0_-_#1S/); };
+                #f2 = #f0 == #>";
+                cif(#f2); {; fsubmit(T#f0_=_#f0_+_#1S/); };
+                #f2 = #f0 == #<";
+                cif(#f2); {; fsubmit(T#f0_=_#f0_-_#1S/); };
+                #f2 = #f0 == #.";
+                cif(#f2); {; fsubmit(TfwriteO#fa0"CS/); };
+                #f2 = #f0 == #,";
+                cif(#f2); {; fsubmit(T#fa0_=_freadstringOCS/); };
+                #f2 = #f0 == #[";
+                cif(#f2); {; fsubmit(T#f1_=_#fa0_==_#0S/TcuntilO#f1CS/T{S/A); };
+                #f2 = #f0 == #]";
+                cif(#f2); {; fsubmit(T#f1_=_#fa0_==_#0S/MT}S/); };
+                #f1 = freaddone();
+            };
+            fsubmit(}S);
+            fSpecialPrint();
+        };
+        """;
+        Assert.Equal("""
+            fBrainfuckProgram(); fterminate();
+            define(BrainfuckProgram);
+            {;
+                #fa0 = freadstring();
+                #f0 = #f0 + #1;
+                #fa0 = freadstring();
+                #f1 = #fa0 == #0;
+                cuntil(#f1);
+                {;
+                    #fa0 = #fa0 - #1;
+                    #f0 = #f0 - #1;
+                    #f1 = #fa0 == #0;
+                    cuntil(#f1);
+                    {;
+                        #fa0 = #fa0 - #1;
+                        #f0 = #f0 - #1;
+                        #fa0 = #fa0 + #1;
+                        #f0 = #f0 - #1;
+                        #fa0 = #fa0 + #1;
+                        #f0 = #f0 + #1;
+                        #f0 = #f0 + #1;
+                        #f1 = #fa0 == #0;
+                    };
+                    #f0 = #f0 - #1;
+                    #f1 = #fa0 == #0;
+                    cuntil(#f1);
+                    {;
+                        #fa0 = #fa0 - #1;
+                        #f0 = #f0 + #1;
+                        #fa0 = #fa0 + #1;
+                        #f0 = #f0 - #1;
+                        #f1 = #fa0 == #0;
+                    };
+                    #f0 = #f0 + #1;
+                    #f0 = #f0 + #1;
+                    #f1 = #fa0 == #0;
+                };
+                #f0 = #f0 - #1;
+                #f0 = #f0 - #1;
+                #f0 = #f0 - #1;
+                fwrite(#fa0");
+            };
+            """, Run(code, ",>,[-<[-<+<+>>]<[->+<]>>]<<<."));
+    }
+    [Fact]
+    public void TheFinalExam2Test()
+    {
+        var code = """
+        fmain(); fterminate();
+        define(SpecialPrint);
+        {;
+            #f0 = fsubdone();
+            #f5 = #0;
+            cuntil(#f0);
+            {;
+            #f1 = fsubread();
+            #f2 = #f1 == #/";
+            cif(#f2);
+            {;
+                fnewline(); fjump(end);
+            };
+            #f2 = #f1 == #T";
+            cif(#f2);
+            {;
+                #f3 = #f5;
+                #f4 = #f3 > #0;
+                cwhile(#f4);
+                {;
+                    fwrite(#32"); fwrite(#32"); fwrite(#32"); fwrite(#32");
+                    #f3 = #f3 - #1; #f4 = #f3 > #0;
+                };
+                fjump(end);
+            };
+            #f2 = #f1 == #A";
+            cif(#f2);
+            {;
+                #f5 = #f5 + #1; fjump(end);
+            };
+            #f2 = #f1 == #M";
+            cif(#f2);
+            {;
+                #f5 = #f5 - #1; fjump(end);
+            };
+            #f2 = #f1 == #S";
+            cif(#f2);
+            {;
+                fwrite(#59"); fjump(end);
+            };
+            #f2 = #f1 == #O";
+            cif(#f2);
+            {;
+                fwrite(#40"); fjump(end);
+            };
+            #f2 = #f1 == #C";
+            cif(#f2);
+            {;
+                fwrite(#41"); fjump(end);
+            };
+            fwrite(#f1");
+            defineplace(end);
+            #f0 = fsubdone();
+            };
+        };
+        define(main);
+        {;
+            #f1 = #false;
+            fsubmit(fBrainfuckProgramOCS_fterminateOCS/defineOBrainfuckProgramCS/{S/A);
+            cuntil(#f1);
+            {;
+                #f0 = freadstring();
+                #f2 = #f0 == #+";
+                cif(#f2); {; fsubmit(T#fa0_=_#fa0_+_#1S/); };
+                #f2 = #f0 == #-";
+                cif(#f2); {; fsubmit(T#fa0_=_#fa0_-_#1S/); };
+                #f2 = #f0 == #>";
+                cif(#f2); {; fsubmit(T#f0_=_#f0_+_#1S/); };
+                #f2 = #f0 == #<";
+                cif(#f2); {; fsubmit(T#f0_=_#f0_-_#1S/); };
+                #f2 = #f0 == #.";
+                cif(#f2); {; fsubmit(TfwriteO#fa0"CS/); };
+                #f2 = #f0 == #,";
+                cif(#f2); {; fsubmit(T#fa0_=_freadstringOCS/); };
+                #f2 = #f0 == #[";
+                cif(#f2); {; fsubmit(T#f1_=_#fa0_==_#0S/TcuntilO#f1CS/T{S/A); };
+                #f2 = #f0 == #]";
+                cif(#f2); {; fsubmit(T#f1_=_#fa0_==_#0S/MT}S/); };
+                #f1 = freaddone();
+            };
+            fsubmit(}S);
+            fSpecialPrint();
+        };
+        """;
+        Assert.Equal("ᗕ", Run(Run(code, ",>,[-<[-<+<+>>]<[->+<]>>]<<<."), "EQ"));
+    }
+    [Fact]
+    public void ConstantMultiRef()
+    {
+        var code = """
+            defineconst(#c0, #c1);
+            defineconst(#c2, #5);
+            defineconst(#c1, #c2);
+            fwrite(#c2);
+            """;
+        Assert.Equal("5", Run(code));
+    }
+    [Fact]
+    public void ConstantLooping()
+    {
+        var code = """
+            defineconst(#c0, #c1);
+            defineconst(#c2, #c0);
+            defineconst(#c1, #c2);
+            fwrite(#c2);
+            """;
+        var ex = Assert.Throws<Exception>(() => Run(code));
+        Assert.Contains("Infinite pointer loop starting at #c2 detected; exceeded 100000 rounds", ex.Message);
+    }
+    [Fact]
+    public void ConstantLoopingIgnore()
+    {
+        var code = """
+            defineconst(#c0, #c1);
+            defineconst(#c2, #5);
+            defineconst(#c1, #c0);
+            fwrite(#c2);
+            """;
+        Assert.Equal("5", Run(code));
+    }
+    [Fact]
+    public void ConstantParametrization()
+    {
+        var code = """
+            defineconst(#c0, #f0");
+            defineconst(#c1, #f1);
+            fsubmit(Hello_World);
+            fMain();
+            fterminate();
+            define(Main);
+            {;
+                cuntil(#c1);
+                {;
+                    #c0 = fsubread();
+                    fwrite(#c0);
+                    #c1 = fsubdone();
+                };
+            };
+            """;
+        Assert.Equal("Hello World", Run(code));
+    }
+    [Fact]
+    public void LambdaFunctionT0()
+    {
+        var code = """
+            #p0 = Fzero();
+            #p1 = Fone();
+            #p2 = freadint();
+            f#a2(#16);
+            fterminate();
+            define(zero);
+            {;
+                #f0 = #0; fwrite(#0); freturn();
+            };
+            define(one);
+            {;
+                #f1 = #f0 <= #0;
+                cif(#f1); {; freturn(); };
+                #f0 = #f0 - #1;
+                fwrite(#1);
+                fone(#f0);
+            };
+            """;
+        Assert.Equal("1111111111111111", Run(code, "1"));
+    }
+    [Fact]
+    public void LambdaFunctionT1()
+    {
+        var code = """
+            #p0 = Fzero();
+            #p1 = Fone();
+            #p2 = freadint();
+            f#a2(#16);
+            fterminate();
+            define(zero);
+            {;
+                #f0 = #0; fwrite(#0); freturn();
+            };
+            define(one);
+            {;
+                #f1 = #f0 <= #0;
+                cif(#f1); {; freturn(); };
+                #f0 = #f0 - #1;
+                fwrite(#1);
+                fone(#f0);
+            };
+            """;
+        Assert.Equal("0", Run(code, "0"));
     }
 }
